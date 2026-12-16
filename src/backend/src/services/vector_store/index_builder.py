@@ -1,11 +1,14 @@
 """Tự động dựng Chroma từ PostgreSQL khi backend khởi động."""
 from __future__ import annotations
 
-import fcntl
+import errno
 import json
 import logging
+import os
+import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import urlparse
 
 from src.config import Settings
@@ -20,6 +23,42 @@ logger = logging.getLogger("uvicorn.error")
 _MANIFEST_NAME = "legal_index_manifest.json"
 _BM25_CACHE_NAME = "legal_bm25_cache.json"
 _LOCK_NAME = ".legal_index.lock"
+
+
+@contextmanager
+def _exclusive_file_lock(path: Path) -> Iterator[None]:
+    """Khóa file theo cách tương thích với cả Windows và POSIX."""
+
+    with path.open("a+b") as lock_file:
+        if os.name == "nt":
+            import msvcrt
+
+            lock_file.seek(0, os.SEEK_END)
+            if lock_file.tell() == 0:
+                lock_file.write(b"\0")
+                lock_file.flush()
+            lock_file.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno != errno.EACCES:
+                        raise
+                    time.sleep(0.1)
+            try:
+                yield
+            finally:
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 def quote_identifier(value: str) -> str:
@@ -51,8 +90,7 @@ async def initialize_legal_index(
     lock_path = persist_directory / _LOCK_NAME
 
     # File lock ngăn nhiều uvicorn worker cùng embedding lại một bộ dữ liệu.
-    with lock_path.open("w") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+    with _exclusive_file_lock(lock_path):
         logger.info("[index] Đang đọc legal records từ PostgreSQL")
         articles_by_space = await _fetch_articles(settings)
         if not articles_by_space:

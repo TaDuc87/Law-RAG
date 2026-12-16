@@ -4,7 +4,8 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
-    network_mode: host
+    ports:
+      - "${POSTGRES_PORT:-23432}:${POSTGRES_PORT:-23432}"
     command: ["postgres", "-p", "${POSTGRES_PORT:-23432}"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

@@ -8,17 +8,17 @@ ui:
 
 llm:
   api_key: sk-1234
-  base_url: http://localhost:8024/v1
-  default_model: qwen3-8b-fp8
+  base_url: https://rough-instrumentation-biography-burning.trycloudflare.com/v1
+  default_model: Qwen/Qwen3-8B-FP8
   temperature: 0.0
   max_tokens: 3000
   enable_thinking: false
 
-embeddings: 
+embeddings:
   api_key: sk-1234
-  base_url: http://localhost:8026/v1 # OpenAIEmbeddings sẽ gọi POST {base_url}/embeddings
-  model: qwen3-embedding-4b
-  max_input_tokens: 31950 # cắt text embedding để không vượt context model
+  base_url: https://leeds-lenders-produced-elliott.trycloudflare.com/v1
+  model: Qwen/Qwen3-Embedding-4B
+  max_input_tokens: 2000
   tokenizer_encoding: cl100k_base
 
 short_memory:
@@ -27,28 +27,28 @@ short_memory:
 
 legal_assistant:
   chat:
-    streaming: true # true: UI gọi /chat/stream; false: UI gọi /chat
-    token_streaming: true # true: stream token LLM trong bubble chat
+    streaming: true
+    token_streaming: true
   competition:
-    enabled: true # true: bỏ qua Intent và chạy trực tiếp legal RAG cho tập test
-    max_concurrency: 12 # số câu hỏi competition chạy song song
-    save_outputs: true # tự lưu kết quả vào output_dir khi xong hoặc lỗi
+    enabled: true
+    max_concurrency: 12
+    save_outputs: true
     output_dir: ./outputs
-  rewrite:       #
-    enabled: false # true
+  rewrite:
+    enabled: false
     max_variants: 3
   hyde:
-    enabled: true # false
+    enabled: true
   reranker:
-    enabled: false
+    enabled: true
     api_key: sk-1234
-    base_url: http://localhost:8025
-    model: qwen3-reranker-06b
+    base_url: https://terrorism-slow-give-generous.trycloudflare.com
+    model: Qwen/Qwen3-Reranker-0.6B
     endpoint: /v1/rerank
-    filter_mode: largest_gap # fixed | largest_gap
-    threshold: 0.5 # dùng khi filter_mode=fixed; score có thể âm
-    min_gap: 0.0 # dùng khi filter_mode=largest_gap; gap nhỏ hơn giá trị này thì không cắt
-    min_keep: 1 # số kết quả tối thiểu luôn giữ sau rerank
+    filter_mode: largest_gap
+    threshold: 0.5
+    min_gap: 0.0
+    min_keep: 1
     timeout_seconds: 60
   llm_filter:
     enabled: true # true: LLM đánh giá từng kết quả sau rerank và loại context nhiễu
